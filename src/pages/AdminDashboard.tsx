@@ -54,6 +54,7 @@ import {
   createCategory as createCategoryService,
 } from '../services/categories';
 import MediaLibrary from '../components/MediaLibrary';
+import AdminSettings from '../components/AdminSettings';
 import NewPostModal from '../components/NewPostModal';
 import EditPostModal from '../components/EditPostModal';
 import { FullPageLoading, PostCardSkeleton } from '../components/SkeletonLoader';
@@ -777,7 +778,7 @@ const AdminDashboard = () => {
       case 'comments':
         return renderComments();
       case 'settings':
-        return <div className="text-center py-12">Settings panel coming soon...</div>;
+        return <AdminSettings />;
       default:
         return renderOverview();
     }

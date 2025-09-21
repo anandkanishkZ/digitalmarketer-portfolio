@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import profileImage from '../assets/img/img1.jpg';
 import profile2 from '../assets/img/img1 - Copy.png';
 import {
   Search,

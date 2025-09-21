@@ -1,0 +1,336 @@
+# ==========================================
+# REACT PORTFOLIO - PRODUCTION .HTACCESS
+# ==========================================
+# Security & Performance Configuration for cPanel Hosting
+# Last Updated: September 2025
+# OPTIMIZED FOR LIGHTHOUSE PERFORMANCE
+
+# ==========================================
+# PERFORMANCE OPTIMIZATIONS
+# ==========================================
+
+# Preconnect hints for critical origins
+<IfModule mod_headers.c>
+    # Preconnect to Google APIs for Firebase
+    Header always set Link "</https://apis.google.com>; rel=preconnect; crossorigin" "expr=%{REQUEST_URI} == '/'"
+    Header always append Link "</https://firebaseapp.com>; rel=preconnect; crossorigin" "expr=%{REQUEST_URI} == '/'"
+    Header always append Link "</https://www.googleapis.com>; rel=preconnect; crossorigin" "expr=%{REQUEST_URI} == '/'"
+    Header always append Link "</https://images.pexels.com>; rel=preconnect; crossorigin" "expr=%{REQUEST_URI} == '/'"
+    
+    # DNS prefetch for additional performance
+    Header always append Link "</https://fonts.googleapis.com>; rel=dns-prefetch" "expr=%{REQUEST_URI} == '/'"
+    Header always append Link "</https://fonts.gstatic.com>; rel=dns-prefetch" "expr=%{REQUEST_URI} == '/'"
+    Header always append Link "</https://res.cloudinary.com>; rel=dns-prefetch" "expr=%{REQUEST_URI} == '/'"
+</IfModule>
+
+# ==========================================
+# SECURITY HEADERS
+# ==========================================
+
+# Prevent access to sensitive files
+<Files ~ "^\.">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Protect configuration files
+<FilesMatch "\.(env|json|config|log|md|txt|lock)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Exception for manifest.json (required for PWA)
+<Files "manifest.json">
+    Order deny,allow
+    Allow from all
+</Files>
+
+# Protect Firebase config (if exposed)
+<FilesMatch "firebase\..*\.(js|ts|json)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Security Headers
+<IfModule mod_headers.c>
+    # Prevent MIME type sniffing
+    Header always set X-Content-Type-Options "nosniff"
+    
+    # Enable XSS Protection
+    Header always set X-XSS-Protection "1; mode=block"
+    
+    # Clickjacking protection
+    Header always set X-Frame-Options "SAMEORIGIN"
+    
+    # Referrer Policy
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    
+    # Content Security Policy (adjust domains as needed)
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.gstatic.com https://firebaseapp.com https://*.firebaseapp.com https://www.googleapis.com https://securetoken.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: http:; connect-src 'self' https://firestore.googleapis.com https://firebase.googleapis.com https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://res.cloudinary.com; frame-src 'self' https://firebaseapp.com https://*.firebaseapp.com;"
+    
+    # Remove server information
+    Header always unset Server
+    Header always unset X-Powered-By
+    
+    # HSTS (HTTP Strict Transport Security) - Enable if using HTTPS
+    # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+</IfModule>
+
+# ==========================================
+# REACT ROUTER CONFIGURATION
+# ==========================================
+
+# Enable URL Rewriting
+RewriteEngine On
+
+# Handle Angular and React Router - HTML5 Mode
+# Redirect all requests to index.html except for existing files and directories
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/(assets|static|images|css|js|fonts|icons|favicon\.ico|manifest\.json|robots\.txt|sitemap\.xml)
+RewriteRule ^.*$ /index.html [L]
+
+# Ensure assets are served correctly
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^assets/(.*)$ /assets/$1 [L]
+
+# ==========================================
+# PERFORMANCE OPTIMIZATION
+# ==========================================
+
+# Enable Compression - ENHANCED FOR PERFORMANCE
+<IfModule mod_deflate.c>
+    # Compress HTML, CSS, JavaScript, Text, XML and fonts
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE application/rss+xml
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE application/xhtml+xml
+    AddOutputFilterByType DEFLATE application/x-font
+    AddOutputFilterByType DEFLATE application/x-font-opentype
+    AddOutputFilterByType DEFLATE application/x-font-otf
+    AddOutputFilterByType DEFLATE application/x-font-truetype
+    AddOutputFilterByType DEFLATE application/x-font-ttf
+    AddOutputFilterByType DEFLATE application/x-font-woff
+    AddOutputFilterByType DEFLATE application/x-font-woff2
+    AddOutputFilterByType DEFLATE application/x-javascript
+    AddOutputFilterByType DEFLATE font/opentype
+    AddOutputFilterByType DEFLATE font/otf
+    AddOutputFilterByType DEFLATE font/ttf
+    AddOutputFilterByType DEFLATE font/woff
+    AddOutputFilterByType DEFLATE font/woff2
+    AddOutputFilterByType DEFLATE image/svg+xml
+    AddOutputFilterByType DEFLATE image/x-icon
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/javascript
+    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/xml
+    AddOutputFilterByType DEFLATE application/manifest+json
+    
+    # Enhanced compression settings
+    DeflateCompressionLevel 6
+    DeflateFilterNote Input instream
+    DeflateFilterNote Output outstream
+    DeflateFilterNote Ratio ratio
+    
+    # Remove browser bugs (only needed for really old browsers)
+    BrowserMatch ^Mozilla/4 gzip-only-text/html
+    BrowserMatch ^Mozilla/4\.0[678] no-gzip
+    BrowserMatch \bMSIE !no-gzip !gzip-only-text/html
+    Header append Vary User-Agent
+</IfModule>
+
+# Brotli compression (if available)
+<IfModule mod_brotli.c>
+    BrotliCompressionQuality 6
+    BrotliFilterNote Input instream
+    BrotliFilterNote Output outstream
+    BrotliFilterNote Ratio ratio
+    
+    AddOutputFilterByType BROTLI_COMPRESS text/plain
+    AddOutputFilterByType BROTLI_COMPRESS text/css
+    AddOutputFilterByType BROTLI_COMPRESS text/html
+    AddOutputFilterByType BROTLI_COMPRESS text/javascript
+    AddOutputFilterByType BROTLI_COMPRESS application/javascript
+    AddOutputFilterByType BROTLI_COMPRESS application/json
+    AddOutputFilterByType BROTLI_COMPRESS application/xml
+    AddOutputFilterByType BROTLI_COMPRESS application/manifest+json
+</IfModule>
+
+# ==========================================
+# BROWSER CACHING - OPTIMIZED
+# ==========================================
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    
+    # Images - Extended caching for static assets
+    ExpiresByType image/jpg "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/avif "access plus 1 year"
+    ExpiresByType image/x-icon "access plus 1 year"
+    
+    # Video
+    ExpiresByType video/mp4 "access plus 1 year"
+    ExpiresByType video/mpeg "access plus 1 year"
+    ExpiresByType video/webm "access plus 1 year"
+    
+    # CSS and JavaScript - Extended for Vite build assets
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    
+    # Fonts - Extended caching
+    ExpiresByType application/x-font-ttf "access plus 1 year"
+    ExpiresByType application/x-font-woff "access plus 1 year"
+    ExpiresByType application/x-font-woff2 "access plus 1 year"
+    ExpiresByType font/opentype "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+    
+    # Other files
+    ExpiresByType application/pdf "access plus 1 year"
+    ExpiresByType application/json "access plus 1 hour"
+    ExpiresByType application/xml "access plus 1 hour"
+    ExpiresByType text/xml "access plus 1 hour"
+    
+    # HTML - Short cache to ensure updates are reflected
+    ExpiresByType text/html "access plus 1 hour"
+    
+    # Manifest files - Extended for PWA
+    ExpiresByType application/manifest+json "access plus 1 month"
+    ExpiresByType text/cache-manifest "access plus 0 seconds"
+    
+    # Firebase Auth iframe - Custom caching for performance
+    ExpiresByType application/x-javascript "access plus 1 day"
+</IfModule>
+
+# Enhanced caching headers for performance
+<IfModule mod_headers.c>
+    # Static assets - Immutable caching for hashed assets
+    <FilesMatch "\.(ico|pdf|flv|jpg|jpeg|png|gif|webp|avif|js|css|swf|woff|woff2|ttf|otf|eot|svg)$">
+        Header set Cache-Control "max-age=31536000, public, immutable"
+        Header set Vary "Accept-Encoding"
+    </FilesMatch>
+    
+    # HTML - Optimized for faster updates
+    <FilesMatch "\.(html|htm)$">
+        Header set Cache-Control "public, max-age=3600, must-revalidate"
+        Header set Pragma "public"
+    </FilesMatch>
+    
+    # Manifest - Extended for PWA performance
+    <FilesMatch "manifest\.json$">
+        Header set Cache-Control "max-age=2592000, public"
+    </FilesMatch>
+    
+    # Firebase Auth - Special handling for auth iframe
+    <FilesMatch "iframe\.js$">
+        Header set Cache-Control "max-age=86400, public"
+    </FilesMatch>
+    
+    # JSON API responses - Short cache for dynamic content
+    <FilesMatch "\.json$">
+        Header set Cache-Control "max-age=3600, public, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
+# ==========================================
+# ADDITIONAL SECURITY MEASURES
+# ==========================================
+
+# Prevent access to admin directories (if any)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Block access to admin paths (adjust as needed)
+    RewriteCond %{REQUEST_URI} ^/admin/?.*
+    RewriteCond %{REQUEST_URI} !^/admin/login/?.*
+    RewriteCond %{HTTP_REFERER} !^https?://[^/]*/admin/login
+    RewriteRule ^.*$ - [F,L]
+</IfModule>
+
+# Prevent hotlinking of images
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP_REFERER} !^$
+    RewriteCond %{HTTP_REFERER} !^https?://(www\.)?yourdomain\.com [NC]
+    RewriteCond %{HTTP_REFERER} !^https?://(www\.)?google\.com [NC]
+    RewriteCond %{HTTP_REFERER} !^https?://(www\.)?bing\.com [NC]
+    RewriteRule \.(jpg|jpeg|png|gif|webp|svg)$ - [F,L]
+</IfModule>
+
+# ==========================================
+# ERROR PAGES
+# ==========================================
+
+# Custom error pages (create these if needed)
+ErrorDocument 400 /index.html
+ErrorDocument 401 /index.html
+ErrorDocument 403 /index.html
+ErrorDocument 404 /index.html
+ErrorDocument 500 /index.html
+
+# ==========================================
+# FORCE HTTPS (Uncomment if using SSL)
+# ==========================================
+
+# <IfModule mod_rewrite.c>
+#     RewriteEngine On
+#     RewriteCond %{HTTPS} off
+#     RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# </IfModule>
+
+# ==========================================
+# ADDITIONAL MIME TYPES
+# ==========================================
+
+<IfModule mod_mime.c>
+    # Web fonts
+    AddType application/font-woff .woff
+    AddType application/font-woff2 .woff2
+    AddType application/vnd.ms-fontobject .eot
+    AddType font/opentype .otf
+    AddType image/svg+xml .svg
+    
+    # Web app manifest
+    AddType application/manifest+json .webmanifest
+    AddType application/json .json
+    
+    # Video formats
+    AddType video/mp4 .mp4
+    AddType video/webm .webm
+    
+    # Modern image formats
+    AddType image/webp .webp
+    AddType image/avif .avif
+</IfModule>
+
+# ==========================================
+# FILE SIZE LIMITS
+# ==========================================
+
+# Increase upload limits (adjust as needed)
+php_value upload_max_filesize 10M
+php_value post_max_size 10M
+php_value max_execution_time 300
+php_value max_input_vars 3000
+
+# ==========================================
+# DIRECTORY PROTECTION
+# ==========================================
+
+# Prevent directory browsing
+Options -Indexes
+
+# Disable server signature
+ServerSignature Off
+
+# ==========================================
+# END OF CONFIGURATION
+# ==========================================

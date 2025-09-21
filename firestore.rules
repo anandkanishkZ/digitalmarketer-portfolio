@@ -132,6 +132,9 @@ service cloud.firestore {
       // Public can read only Published posts; admins can read all
       allow read: if resource.data.status == 'Published' || isAdmin();
       
+      // Allow listing/querying published posts for public blog display
+      allow list: if resource.data.status == 'Published' || isAdmin();
+      
       // Only admins can create posts
       allow create: if isAdmin() && 
                        onlyAllowedPostFields() && 
@@ -256,6 +259,9 @@ service cloud.firestore {
     match /comments/{commentId} {
       // Public can read approved comments; admins can read all
       allow read: if resource.data.status == 'approved' || isAdmin();
+      
+      // Allow listing approved comments for public display
+      allow list: if resource.data.status == 'approved' || isAdmin();
       
       // Public can create comments (they start as pending); admins can also create
       allow create: if onlyAllowedCommentFields() && 

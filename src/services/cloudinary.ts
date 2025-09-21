@@ -74,6 +74,24 @@ export interface CloudinaryResource {
   context?: Record<string, string>;
 }
 
+// Interface for raw API response
+interface CloudinaryApiResource {
+  public_id: string;
+  format: string;
+  version: number;
+  resource_type: string;
+  type: string;
+  created_at: string;
+  bytes: number;
+  width: number;
+  height: number;
+  folder: string;
+  url: string;
+  secure_url: string;
+  tags?: string[];
+  context?: Record<string, string>;
+}
+
 // Fetch images from Cloudinary Admin API
 export async function fetchCloudinaryImages(
   options: {
@@ -104,7 +122,7 @@ export async function fetchCloudinaryImages(
     const data = await response.json();
     
     // Transform the response to match our expected format
-    const resources: CloudinaryResource[] = (data.resources || []).map((resource: any) => ({
+    const resources: CloudinaryResource[] = (data.resources || []).map((resource: CloudinaryApiResource) => ({
       public_id: resource.public_id,
       format: resource.format,
       version: resource.version,
@@ -223,10 +241,11 @@ export async function uploadAndAddToLibrary(
 }
 
 // Delete from Cloudinary (requires signed request in production)
-export async function deleteFromCloudinary(_publicId: string): Promise<void> {
+export async function deleteFromCloudinary(publicId: string): Promise<void> {
   // Note: This requires API key and signature for production
   // For now, we'll just remove from Firestore
   console.warn('Cloudinary deletion requires server-side implementation with API key/signature');
+  console.log('Would delete:', publicId);
   
   // In production, you would make a signed request like:
   // const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo, useCallback, memo } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Calendar, Search, ChevronRight } from 'lucide-react';
 import { listPostsPage, type Post } from '../services/posts';
 import DOMPurify from 'dompurify';
 import { cloudinaryThumb } from '../utils/cdn';
+import LazyImage from '../components/LazyImage';
 import type { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 
 const Blog = () => {
@@ -20,7 +21,8 @@ const Blog = () => {
   const [nextCursor, setNextCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const categories = [
+  // Memoize categories to prevent unnecessary re-renders
+  const categories = useMemo(() => [
     'All',
     'SEO',
     'Social Media',
@@ -28,7 +30,7 @@ const Blog = () => {
     'Content Marketing',
     'Email Marketing',
     'Analytics',
-  ];
+  ], []);
 
   useEffect(() => {
     const load = async () => {
@@ -41,13 +43,24 @@ const Blog = () => {
     load();
   }, []);
 
-  const filteredPosts = posts.filter(post => {
-    const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         post.content.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'All' || (post.tags || []).includes(selectedCategory);
-    return matchesSearch && matchesCategory;
-  });
-  const regularPosts = filteredPosts;
+  // Memoize filtered posts to prevent unnecessary recalculations
+  const filteredPosts = useMemo(() => {
+    return posts.filter(post => {
+      const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           post.content.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory = selectedCategory === 'All' || (post.tags || []).includes(selectedCategory);
+      return matchesSearch && matchesCategory;
+    });
+  }, [posts, searchTerm, selectedCategory]);
+
+  // Memoize handlers to prevent unnecessary re-renders
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(e.target.value);
+  }, []);
+
+  const handleCategoryChange = useCallback((category: string) => {
+    setSelectedCategory(category);
+  }, []);
 
   return (
     <div className="pt-16">
@@ -84,7 +97,7 @@ const Blog = () => {
                 type="text"
                 placeholder="Search articles..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={handleSearchChange}
                 className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               />
             </div>
@@ -94,7 +107,7 @@ const Blog = () => {
               {categories.map((category) => (
                 <button
                   key={category}
-                  onClick={() => setSelectedCategory(category)}
+                  onClick={() => handleCategoryChange(category)}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
                     selectedCategory === category
                       ? 'bg-blue-600 text-white shadow-lg'
@@ -121,7 +134,7 @@ const Blog = () => {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {loading ? (
               <div className="col-span-full text-gray-600 dark:text-gray-300">Loading...</div>
-            ) : regularPosts.map((post, index) => (
+            ) : filteredPosts.map((post, index) => (
               <motion.article
                 key={post.id}
                 className="group bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 overflow-hidden"
@@ -132,11 +145,12 @@ const Blog = () => {
               >
                 <div className="relative overflow-hidden h-48">
                   {post.imageUrl ? (
-                    <img
+                    <LazyImage
                       src={cloudinaryThumb(post.imageUrl, 900)}
                       alt={post.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      onError={(e) => { (e.currentTarget as HTMLImageElement).src = post.imageUrl || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; }}
+                      className="w-full h-full group-hover:scale-110 transition-transform duration-500"
+                      width={900}
+                      height={300}
                     />
                   ) : (
                     <div className="w-full h-full bg-gray-200 dark:bg-gray-700" />
@@ -201,4 +215,4 @@ const Blog = () => {
   );
 };
 
-export default Blog;
+export default memo(Blog);

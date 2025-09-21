@@ -2,12 +2,66 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    
+    <!-- Favicon and Icons -->
     <link rel="icon" type="image/svg+xml" href="/src/assets/img/img1 - Copy.png" />
+    <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Shrawan Yadav - Digital Marketing Expert Website</title>
+    
+    <!-- Performance: Preconnect to external domains -->
+    <link rel="preconnect" href="https://firebase.googleapis.com">
+    <link rel="preconnect" href="https://firebaseapp.com">
+    <link rel="preconnect" href="https://firebaseinstallations.googleapis.com">
+    <link rel="preconnect" href="https://www.googleapis.com">
+    <link rel="preconnect" href="https://www.googletagmanager.com">
+    <link rel="preconnect" href="https://res.cloudinary.com">
+    
+    <!-- DNS Prefetch for faster resolution -->
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com">
+    <link rel="dns-prefetch" href="https://fonts.gstatic.com">
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Shrawan Kumar Yadav - Professional Digital Marketing Expert. Specializing in SEO, Social Media Marketing, PPC, and Content Strategy. Transform your digital presence today.">
+    <meta name="keywords" content="digital marketing, SEO, social media marketing, PPC, content marketing, web development, portfolio">
+    <meta name="author" content="Shrawan Kumar Yadav">
+    
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:title" content="Shrawan Kumar Yadav - Digital Marketing Expert">
+    <meta property="og:description" content="Professional Digital Marketing Expert specializing in SEO, Social Media Marketing, and Web Development">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://shrawankumaryadav.com.np">
+    <meta property="og:image" content="https://shrawankumaryadav.com.np/src/assets/img/img1.jpg">
+    
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@shrawanyadav">
+    <meta name="twitter:title" content="Shrawan Kumar Yadav - Digital Marketing Expert">
+    <meta name="twitter:description" content="Professional Digital Marketing Expert specializing in SEO, Social Media Marketing, and Web Development">
+    <meta name="twitter:image" content="https://shrawankumaryadav.com.np/src/assets/img/img1.jpg">
+    
+    <!-- Theme and Color -->
+    <meta name="theme-color" content="#2563eb">
+    <meta name="color-scheme" content="light dark">
+    
+    <!-- Performance: Resource Hints -->
+    <link rel="prefetch" href="/src/pages/Blog.tsx">
+    <link rel="prefetch" href="/src/pages/About.tsx">
+    
+    <title>Shrawan Kumar Yadav - Digital Marketing Expert & Professional Portfolio</title>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    
+    <!-- Performance: Preload critical scripts -->
+    <script>
+      // Preload critical resources
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .catch(() => {}); // Silently fail if SW not available
+        });
+      }
+    </script>
   </body>
 </html>

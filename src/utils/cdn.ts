@@ -20,10 +20,39 @@ export function transformCloudinary(url: string, transformation: string): string
   }
 }
 
-export function cloudinaryThumb(url: string, width = 800): string {
-  return transformCloudinary(url, `f_auto,q_auto,c_fill,g_auto,w_${width}`);
+// Optimized transformations for different use cases
+export function cloudinaryThumb(url: string, width = 400): string {
+  return transformCloudinary(url, `f_auto,q_auto:low,c_fill,g_auto,w_${width},h_${Math.round(width * 0.75)}`);
 }
 
-export function cloudinaryHero(url: string, width = 1600): string {
-  return transformCloudinary(url, `f_auto,q_auto,c_fill,g_auto,w_${width}`);
+export function cloudinaryHero(url: string, width = 1920): string {
+  return transformCloudinary(url, `f_auto,q_auto:good,c_fill,g_auto,w_${width},h_${Math.round(width * 0.5625)}`);
+}
+
+export function cloudinaryAvatar(url: string, size = 200): string {
+  return transformCloudinary(url, `f_auto,q_auto,c_fill,g_face,w_${size},h_${size},r_max`);
+}
+
+export function cloudinaryCard(url: string, width = 600): string {
+  return transformCloudinary(url, `f_auto,q_auto,c_fill,g_auto,w_${width},h_${Math.round(width * 0.6667)}`);
+}
+
+// Responsive image transformations
+export function cloudinaryResponsive(url: string, sizes: number[] = [400, 800, 1200, 1600]): string {
+  const baseTransform = 'f_auto,q_auto,c_fill,g_auto';
+  const srcSet = sizes.map(size => 
+    `${transformCloudinary(url, `${baseTransform},w_${size}`)} ${size}w`
+  ).join(', ');
+  
+  return srcSet;
+}
+
+// WebP format with fallback
+export function cloudinaryWebP(url: string, width = 800): string {
+  return transformCloudinary(url, `f_webp,q_auto,c_fill,g_auto,w_${width}`);
+}
+
+// Ultra-low quality placeholder for lazy loading
+export function cloudinaryPlaceholder(url: string, width = 50): string {
+  return transformCloudinary(url, `f_auto,q_auto:low,c_fill,g_auto,w_${width},e_blur:300`);
 }

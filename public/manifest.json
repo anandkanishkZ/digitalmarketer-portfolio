@@ -1,0 +1,27 @@
+{
+  "name": "Shrawan Kumar Yadav - Digital Marketing Portfolio",
+  "short_name": "ShrawanYadav",
+  "description": "Professional Digital Marketing Expert specializing in SEO, Social Media Marketing, and Web Development",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/assets/img1 - Copy-CZsIgFx-.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/img1 - Copy-CZsIgFx-.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "marketing", "portfolio"],
+  "lang": "en",
+  "dir": "ltr"
+}

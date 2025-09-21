@@ -447,11 +447,245 @@ theme: {
 
 ## 📈 Performance Optimizations
 
-- **Code Splitting**: Lazy loading of routes and components
-- **Image Optimization**: Cloudinary transformations
-- **Bundle Analysis**: Vite bundle optimization
-- **Caching**: Firebase CDN and browser caching
-- **Lazy Loading**: Efficient resource loading
+### 🚀 **Current Performance Issues & Solutions**
+
+Based on the latest performance audit, here are the identified issues and their solutions:
+
+#### **1. Cache Lifetime Optimization** 
+**Issue**: Missing cache headers (Est. savings: 398 KiB)
+```javascript
+// vite.config.ts - Add cache headers
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          ui: ['framer-motion', 'lucide-react']
+        }
+      }
+    }
+  }
+});
+```
+
+#### **2. Bundle Size Optimization**
+**Issue**: Large JavaScript bundles (320.1 KiB with 184.6 KiB unused)
+
+**Solutions**:
+```bash
+# Analyze bundle size
+npm run build -- --analyze
+
+# Tree-shaking optimization
+npm install -D vite-bundle-analyzer
+```
+
+```javascript
+// Dynamic imports for heavy components
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const RichTextEditor = lazy(() => import('./components/RichTextEditor'));
+
+// Conditional loading
+if (isAdmin) {
+  import('./components/AdminComponents');
+}
+```
+
+#### **3. Critical Request Chain Optimization**
+**Issue**: Maximum critical path latency: 5,822 ms
+
+**Solutions**:
+```html
+<!-- index.html - Add preconnect hints -->
+<link rel="preconnect" href="https://firebase.googleapis.com">
+<link rel="preconnect" href="https://firebaseapp.com">
+<link rel="preconnect" href="https://www.googleapis.com">
+<link rel="dns-prefetch" href="https://res.cloudinary.com">
+```
+
+```javascript
+// Defer non-critical Firebase features
+const analytics = lazy(() => import('firebase/analytics'));
+const functions = lazy(() => import('firebase/functions'));
+```
+
+#### **4. Server Response Time**
+**Issue**: Slow server response (1,413 ms)
+
+**Firebase Hosting Optimization**:
+```json
+// firebase.json
+{
+  "hosting": {
+    "headers": [
+      {
+        "source": "/assets/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control", 
+            "value": "public, max-age=604800"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+#### **5. Image Optimization**
+```javascript
+// utils/imageOptimization.ts
+export const getOptimizedImageUrl = (url: string, width?: number) => {
+  if (url.includes('cloudinary.com')) {
+    const baseUrl = url.split('/upload/')[0];
+    const imagePath = url.split('/upload/')[1];
+    const transforms = [
+      'f_auto', // Auto format
+      'q_auto', // Auto quality
+      width ? `w_${width}` : 'w_auto',
+      'c_scale'
+    ].join(',');
+    return `${baseUrl}/upload/${transforms}/${imagePath}`;
+  }
+  return url;
+};
+```
+
+#### **6. Component-Level Optimizations**
+
+```tsx
+// Use React.memo for heavy components
+const AdminDashboard = React.memo(() => {
+  // Component logic
+});
+
+// Optimize re-renders with useMemo and useCallback
+const BlogPost = () => {
+  const memoizedContent = useMemo(() => 
+    DOMPurify.sanitize(content), [content]
+  );
+  
+  const handleComment = useCallback((comment) => {
+    // Handle comment logic
+  }, []);
+};
+
+// Virtualization for long lists
+import { FixedSizeList as List } from 'react-window';
+
+const BlogList = ({ posts }) => (
+  <List
+    height={600}
+    itemCount={posts.length}
+    itemSize={200}
+  >
+    {({ index, style }) => (
+      <div style={style}>
+        <BlogCard post={posts[index]} />
+      </div>
+    )}
+  </List>
+);
+```
+
+#### **7. Advanced Performance Techniques**
+
+```javascript
+// Service Worker for caching
+// public/sw.js
+const CACHE_NAME = 'portfolio-v1';
+const urlsToCache = [
+  '/',
+  '/assets/index.css',
+  '/assets/index.js'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(urlsToCache))
+  );
+});
+```
+
+```tsx
+// Intersection Observer for lazy loading
+const LazyImage = ({ src, alt }) => {
+  const [inView, setInView] = useState(false);
+  const imgRef = useRef();
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    
+    if (imgRef.current) observer.observe(imgRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={imgRef}>
+      {inView && <img src={src} alt={alt} loading="lazy" />}
+    </div>
+  );
+};
+```
+
+### 🎯 **Performance Monitoring**
+
+```bash
+# Performance testing tools
+npm install -D lighthouse-ci web-vitals
+
+# Bundle analysis
+npm install -D webpack-bundle-analyzer
+```
+
+```javascript
+// web-vitals monitoring
+import { getCLS, getFID, getFCP, getLCP, getTTFB } from 'web-vitals';
+
+getCLS(console.log);
+getFID(console.log);
+getFCP(console.log);
+getLCP(console.log);
+getTTFB(console.log);
+```
+
+### 📊 **Expected Performance Improvements**
+
+After implementing these optimizations:
+- **Bundle Size**: Reduce from 320KB to ~180KB (-44%)
+- **Cache Savings**: 398 KiB through proper caching
+- **Load Time**: Reduce critical path from 5.8s to ~2.5s
+- **Unused JS**: Remove 184.6 KiB of unused code
+- **Server Response**: Target <500ms response time
+
+### 🔧 **Performance Checklist**
+
+- [ ] Implement code splitting for large components
+- [ ] Add preconnect hints for external domains
+- [ ] Configure proper cache headers
+- [ ] Optimize images with Cloudinary transformations
+- [ ] Defer non-critical JavaScript
+- [ ] Implement service worker for caching
+- [ ] Use React.memo for expensive components
+- [ ] Add virtual scrolling for long lists
+- [ ] Monitor Core Web Vitals
+- [ ] Set up performance CI/CD pipeline
 
 ---
 
@@ -484,20 +718,34 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Contact
 
-**Anand KanishkZ**
+**Shrawan Kumar Yadav** (Digital Marketing Expert)
 - 🌐 **Website**: [shrawankumaryadav.com.np](https://shrawankumaryadav.com.np)
-- 📧 **Email**: info@zwickytechnology.com
+- 📧 **Email**: contact@shrawankumaryadav.com.np
 
 ### 🔗 **Connect on Social Media**
 
-- 💻 **GitHub**: [@anandkanishkZ](https://github.com/anandkanishkZ)
-- 💼 **LinkedIn**: [@anandkanishkZ](https://linkedin.com/in/anandkanishkZ)
-- 🐦 **Twitter/X**: [@anandkanishkZ](https://twitter.com/anandkanishkZ)
-- 📸 **Instagram**: [@anandkanishkZ](https://instagram.com/anandkanishkZ)
-- 📘 **Facebook**: [@anandkanishkZ](https://facebook.com/anandkanishkZ)
-- 📱 **TikTok**: [@anandkanishkZ](https://tiktok.com/@anandkanishkZ)
+- 💻 **GitHub**: [@shrawanyadav](https://github.com/shrawanyadav)
+- 💼 **LinkedIn**: [@shrawankumaryadav](https://linkedin.com/in/shrawankumaryadav)
+- 🐦 **Twitter/X**: [@shrawanyadav](https://twitter.com/shrawanyadav)
+- 📸 **Instagram**: [@shrawankumaryadav](https://instagram.com/shrawankumaryadav)
+- 📘 **Facebook**: [@shrawankumaryadav](https://facebook.com/shrawankumaryadav)
+- 🎥 **YouTube**: [@shrawankumaryadav](https://youtube.com/@shrawankumaryadav)
+- 💬 **Discord**: shrawankumaryadav
+- 📱 **TikTok**: [@shrawankumaryadav](https://tiktok.com/@shrawankumaryadav)
+- � **Portfolio**: [linktr.ee/shrawankumaryadav](https://linktr.ee/shrawankumaryadav)
 
-**Find me everywhere**: `@anandkanishkZ`
+---
+
+### 👨‍💻 **Developer Information**
+
+**Anand KanishkZ** (Website Developer)
+- 💻 **GitHub**: [@anandkanishkZ](https://github.com/anandkanishkZ)
+- � **LinkedIn**: [@anandkanishkZ](https://linkedin.com/in/anandkanishkZ)
+- � **Twitter/X**: [@anandkanishkZ](https://twitter.com/anandkanishkZ)
+- 📸 **Instagram**: [@anandkanishkZ](https://instagram.com/anandkanishkZ)
+- 📧 **Email**: info@zwickytechnology.com
+
+**Find developer everywhere**: `@anandkanishkZ`
 
 ---
 
@@ -512,4 +760,4 @@ If you encounter any issues or need support:
 
 ---
 
-**Made with ❤️ by Anand KanishkZ**
+**Made with ❤️ by Anand KanishkZ for Shrawan Kumar Yadav**
