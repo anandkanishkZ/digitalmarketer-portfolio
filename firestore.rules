@@ -1,0 +1,367 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ========================================
+    // UTILITY FUNCTIONS
+    // ========================================
+    
+    // Check if user is authenticated admin
+    function isAdmin() {
+      return request.auth != null &&
+             request.auth.uid in ['rJiHScDNHoMPrRefBMwetwvhOfM2'];
+    }
+    
+    // Check if user is authenticated (logged in)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Get current timestamp
+    function currentTime() {
+      return request.time;
+    }
+    
+    // Check if resource exists
+    function resourceExists() {
+      return resource != null;
+    }
+
+    // ========================================
+    // CATEGORIES COLLECTION
+    // ========================================
+    
+    // Validate category field allowlist
+    function onlyAllowedCategoryFields() {
+      return request.resource.data.keys().hasOnly([
+        'name', 'slug', 'description', 'postCount', 'createdAt', 'updatedAt'
+      ]);
+    }
+    
+    // Validate category data types and constraints
+    function validCategory() {
+      return request.resource.data.name is string && 
+             request.resource.data.name.size() > 0 && 
+             request.resource.data.name.size() <= 100 &&
+             request.resource.data.slug is string && 
+             request.resource.data.slug.size() > 0 && 
+             request.resource.data.slug.size() <= 100 &&
+             request.resource.data.slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$') && // Valid slug format
+             (!('description' in request.resource.data) || 
+              (request.resource.data.description is string && request.resource.data.description.size() <= 500)) &&
+             (!('postCount' in request.resource.data) || 
+              (request.resource.data.postCount is number && request.resource.data.postCount >= 0)) &&
+             (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) &&
+             (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+    
+    // Validate category updates (only allow specific fields to be changed)
+    function validCategoryUpdate() {
+      return request.resource.data.diff(resource.data).changedKeys().hasOnly([
+        'name', 'slug', 'description', 'postCount', 'updatedAt'
+      ]) &&
+      // Ensure createdAt is never changed
+      (!('createdAt' in request.resource.data.diff(resource.data).changedKeys()) ||
+       request.resource.data.createdAt == resource.data.createdAt);
+    }
+    
+    match /categories/{categoryId} {
+      // Public can read all categories (for blog display)
+      allow read: if true;
+      
+      // Only admins can create categories
+      allow create: if isAdmin() && 
+                       onlyAllowedCategoryFields() && 
+                       validCategory() &&
+                       request.resource.data.postCount == 0 && // New categories start with 0 posts
+                       request.resource.data.createdAt == currentTime() &&
+                       request.resource.data.updatedAt == currentTime();
+      
+      // Only admins can update categories
+      allow update: if isAdmin() && 
+                       onlyAllowedCategoryFields() && 
+                       validCategory() &&
+                       validCategoryUpdate() &&
+                       request.resource.data.updatedAt == currentTime();
+      
+      // Only admins can delete categories
+      allow delete: if isAdmin();
+    }
+
+    // ========================================
+    // POSTS COLLECTION
+    // ========================================
+    
+    // Validate post field allowlist
+    function onlyAllowedPostFields() {
+      return request.resource.data.keys().hasOnly([
+        'title', 'slug', 'content', 'status', 'tags', 'imageUrl', 'categoryId', 'createdAt', 'updatedAt'
+      ]);
+    }
+    
+    // Validate post data types and constraints
+    function validPost() {
+      return request.resource.data.title is string && 
+             request.resource.data.title.size() > 0 && 
+             request.resource.data.title.size() <= 200 &&
+             request.resource.data.slug is string && 
+             request.resource.data.slug.size() > 0 && 
+             request.resource.data.slug.size() <= 200 &&
+             request.resource.data.slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$') && // Valid slug format
+             request.resource.data.content is string && 
+             request.resource.data.content.size() > 0 && 
+             request.resource.data.content.size() <= 50000 &&
+             request.resource.data.status in ['Draft', 'Published'] &&
+             (!('tags' in request.resource.data) || 
+              (request.resource.data.tags is list && request.resource.data.tags.size() <= 20)) &&
+             (!('imageUrl' in request.resource.data) || 
+              (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 500)) &&
+             (!('categoryId' in request.resource.data) || 
+              (request.resource.data.categoryId is string && request.resource.data.categoryId.size() > 0)) &&
+             (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) &&
+             (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+    
+    // Validate post updates
+    function validPostUpdate() {
+      return (!('createdAt' in request.resource.data.diff(resource.data).changedKeys()) ||
+              request.resource.data.createdAt == resource.data.createdAt);
+    }
+    
+    match /posts/{postId} {
+      // Public can read only Published posts; admins can read all
+      allow read: if resource.data.status == 'Published' || isAdmin();
+      
+      // Only admins can create posts
+      allow create: if isAdmin() && 
+                       onlyAllowedPostFields() && 
+                       validPost() &&
+                       request.resource.data.createdAt == currentTime() &&
+                       request.resource.data.updatedAt == currentTime();
+      
+      // Only admins can update posts
+      allow update: if isAdmin() && 
+                       onlyAllowedPostFields() && 
+                       validPost() &&
+                       validPostUpdate() &&
+                       request.resource.data.updatedAt == currentTime();
+      
+      // Only admins can delete posts
+      allow delete: if isAdmin();
+    }
+
+    // ========================================
+    // SLUGS REGISTRY COLLECTION
+    // ========================================
+    
+    // Slugs are used to ensure uniqueness across posts
+    match /slugs/{slug} {
+      // Public can read slugs (for slug availability checking)
+      allow read: if true;
+      
+      // Only admins can manage slugs
+      allow create, update: if isAdmin() && 
+                               request.resource.data.keys().hasOnly(['postId']) &&
+                               request.resource.data.postId is string &&
+                               request.resource.data.postId.size() > 0;
+      
+      allow delete: if isAdmin();
+    }
+
+    // ========================================
+    // MEDIA LIBRARY COLLECTION
+    // ========================================
+    
+    // Validate media field allowlist
+    function onlyAllowedMediaFields() {
+      return request.resource.data.keys().hasOnly([
+        'url', 'publicId', 'format', 'width', 'height', 'bytes', 'folder', 'resourceType', 'uploadedAt'
+      ]);
+    }
+    
+    // Validate media data types and constraints
+    function validMedia() {
+      return request.resource.data.url is string && 
+             request.resource.data.url.size() > 0 && 
+             request.resource.data.url.size() <= 500 &&
+             request.resource.data.publicId is string && 
+             request.resource.data.publicId.size() > 0 && 
+             request.resource.data.publicId.size() <= 200 &&
+             (!('format' in request.resource.data) || 
+              (request.resource.data.format is string && request.resource.data.format.size() <= 10)) &&
+             (!('width' in request.resource.data) || 
+              (request.resource.data.width is number && request.resource.data.width > 0)) &&
+             (!('height' in request.resource.data) || 
+              (request.resource.data.height is number && request.resource.data.height > 0)) &&
+             (!('bytes' in request.resource.data) || 
+              (request.resource.data.bytes is number && request.resource.data.bytes > 0)) &&
+             (!('folder' in request.resource.data) || 
+              (request.resource.data.folder is string && request.resource.data.folder.size() <= 100)) &&
+             (!('resourceType' in request.resource.data) || 
+              (request.resource.data.resourceType is string && request.resource.data.resourceType in ['image', 'video', 'raw', 'auto'])) &&
+             (!('uploadedAt' in request.resource.data) || request.resource.data.uploadedAt is timestamp);
+    }
+    
+    match /media/{mediaId} {
+      // Only admins can read media library (change to `true` for public access)
+      allow read: if isAdmin();
+      
+      // Only admins can manage media
+      allow create, update: if isAdmin() && 
+                               onlyAllowedMediaFields() && 
+                               validMedia();
+      
+      allow delete: if isAdmin();
+    }
+
+    // ========================================
+    // COMMENTS COLLECTION
+    // ========================================
+    
+    // Validate comment field allowlist
+    function onlyAllowedCommentFields() {
+      return request.resource.data.keys().hasOnly([
+        'postId', 'author', 'content', 'status', 'createdAt', 'updatedAt', 'meta'
+      ]);
+    }
+    
+    // Validate comment creation data
+    function validCommentCreate() {
+      return request.resource.data.postId is string && 
+             request.resource.data.postId.size() > 0 &&
+             request.resource.data.author is string && 
+             request.resource.data.author.size() > 0 && 
+             request.resource.data.author.size() <= 100 &&
+             request.resource.data.content is string && 
+             request.resource.data.content.size() > 0 && 
+             request.resource.data.content.size() <= 5000 &&
+             request.resource.data.status == 'pending' &&
+             request.resource.data.createdAt is timestamp &&
+             (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp) &&
+             (!('meta' in request.resource.data) || (
+               request.resource.data.meta is map &&
+               request.resource.data.meta.keys().hasOnly(['ip', 'userAgent']) &&
+               (!('ip' in request.resource.data.meta) || request.resource.data.meta.ip is string) &&
+               (!('userAgent' in request.resource.data.meta) || request.resource.data.meta.userAgent is string)
+             ));
+    }
+    
+    // Validate comment updates (only allow status and updatedAt changes)
+    function validCommentUpdate() {
+      return request.resource.data.diff(resource.data).changedKeys().hasOnly(['status', 'updatedAt']) &&
+             request.resource.data.status in ['pending', 'approved', 'spam', 'deleted'] &&
+             request.resource.data.updatedAt is timestamp;
+    }
+    
+    match /comments/{commentId} {
+      // Public can read approved comments; admins can read all
+      allow read: if resource.data.status == 'approved' || isAdmin();
+      
+      // Public can create comments (they start as pending); admins can also create
+      allow create: if onlyAllowedCommentFields() && 
+                       validCommentCreate() &&
+                       request.resource.data.createdAt == currentTime();
+      
+      // Only admins can update comments (change status)
+      allow update: if isAdmin() && 
+                       onlyAllowedCommentFields() && 
+                       validCommentUpdate() &&
+                       request.resource.data.updatedAt == currentTime();
+      
+      // Only admins can delete comments
+      allow delete: if isAdmin();
+    }
+
+    // ========================================
+    // USER PROFILES COLLECTION (Optional)
+    // ========================================
+    
+    // Validate profile field allowlist
+    function onlyAllowedProfileFields() {
+      return request.resource.data.keys().hasOnly([
+        'displayName', 'email', 'bio', 'avatar', 'website', 'social', 'createdAt', 'updatedAt'
+      ]);
+    }
+    
+    // Validate profile data
+    function validProfile() {
+      return (!('displayName' in request.resource.data) || 
+              (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 100)) &&
+             (!('email' in request.resource.data) || 
+              (request.resource.data.email is string && request.resource.data.email.size() <= 254)) &&
+             (!('bio' in request.resource.data) || 
+              (request.resource.data.bio is string && request.resource.data.bio.size() <= 500)) &&
+             (!('avatar' in request.resource.data) || 
+              (request.resource.data.avatar is string && request.resource.data.avatar.size() <= 500)) &&
+             (!('website' in request.resource.data) || 
+              (request.resource.data.website is string && request.resource.data.website.size() <= 200)) &&
+             (!('social' in request.resource.data) || 
+              (request.resource.data.social is map && request.resource.data.social.size() <= 10)) &&
+             (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp) &&
+             (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+    
+    match /profiles/{userId} {
+      // Public can read all profiles
+      allow read: if true;
+      
+      // Users can create/update their own profile; admins can manage all
+      allow create, update: if (isAuthenticated() && request.auth.uid == userId) || isAdmin();
+      allow create, update: if onlyAllowedProfileFields() && validProfile();
+      
+      // Only admins can delete profiles
+      allow delete: if isAdmin();
+    }
+
+    // ========================================
+    // ANALYTICS COLLECTION (Optional)
+    // ========================================
+    
+    match /analytics/{document=**} {
+      // Only admins can read analytics
+      allow read: if isAdmin();
+      
+      // Only admins can write analytics
+      allow write: if isAdmin();
+    }
+
+    // ========================================
+    // SETTINGS COLLECTION (Optional)
+    // ========================================
+    
+    match /settings/{settingId} {
+      // Only admins can read/write settings
+      allow read, write: if isAdmin();
+    }
+
+    // ========================================
+    // CONTACT FORM SUBMISSIONS (Optional)
+    // ========================================
+    
+    match /contacts/{contactId} {
+      // Only admins can read contact submissions
+      allow read: if isAdmin();
+      
+      // Public can create contact submissions; only admins can update/delete
+      allow create: if request.resource.data.keys().hasOnly([
+        'name', 'email', 'subject', 'message', 'createdAt', 'status'
+      ]) &&
+      request.resource.data.name is string &&
+      request.resource.data.email is string &&
+      request.resource.data.message is string &&
+      request.resource.data.status == 'unread' &&
+      request.resource.data.createdAt == currentTime();
+      
+      allow update, delete: if isAdmin();
+    }
+
+    // ========================================
+    // FALLBACK RULES
+    // ========================================
+    
+    // Deny access to any other collections not explicitly defined
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
